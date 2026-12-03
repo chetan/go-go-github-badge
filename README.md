@@ -37,6 +37,10 @@ Complete snapshots are cached for an hour; partial results retry after a minute.
 Unavailable sections are `null`, distinct from available empty lists. The JSON
 endpoint supports cross-origin browser requests.
 
+For build jobs, `go-go-github-badge snapshot USERNAME` writes a JSON bundle
+containing `html` and `data` from the same model without running an HTTP
+server.
+
 ## License
 
 `*.go`: [MIT](./LICENSE), (c) 2021 Chetan Sarva

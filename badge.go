@@ -118,10 +118,37 @@ func renderBadge(data badgeData) ([]byte, error) {
 	return body.Bytes(), err
 }
 
-func Generate(username string) (string, error) {
-	if !isUserAllowed(username) {
-		return "", fmt.Errorf("username not allowed")
+// Snapshot contains both presentations of one badge data model.
+type Snapshot struct {
+	HTML string    `json:"html"`
+	Data badgeData `json:"data"`
+}
+
+// GenerateSnapshot renders HTML and includes the underlying data for caching.
+func GenerateSnapshot(username string) (Snapshot, error) {
+	data, err := generateBadgeData(username)
+	if err != nil {
+		return Snapshot{}, err
 	}
-	body, err := renderBadge(cachedBadge(username).data)
+	body, err := renderBadge(data)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return Snapshot{HTML: string(body), Data: data}, nil
+}
+
+func Generate(username string) (string, error) {
+	data, err := generateBadgeData(username)
+	if err != nil {
+		return "", err
+	}
+	body, err := renderBadge(data)
 	return string(body), err
+}
+
+func generateBadgeData(username string) (badgeData, error) {
+	if !isUserAllowed(username) {
+		return badgeData{}, fmt.Errorf("username not allowed")
+	}
+	return cachedBadge(username).data, nil
 }
