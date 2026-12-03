@@ -9,6 +9,19 @@ changes and the removal of the activity sparkline graph.
 
 <img src="./docs/screenshot.png" alt="Screenshot" width="200" />
 
+## Embedding
+
+Run the badge service with `GITHUB_TOKEN` set to load profile stats and the
+contribution calendar. Set `ALLOWED_USERS` to a comma-separated list to limit
+which profiles the service renders. Recent stars come from the public GitHub
+API.
+
+```html
+<iframe src="https://badge.example.com/badge/USERNAME"
+        title="GitHub profile and activity" width="200" height="410"
+        style="border:0"></iframe>
+```
+
 ## License
 
 `*.go`: [MIT](./LICENSE), (c) 2021 Chetan Sarva

@@ -4,14 +4,15 @@ import (
 	_ "embed"
 	"fmt"
 	"html/template"
+	"log"
 	"net/http"
-	"sort"
+	"os"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
-const cacheBadgeSec = 86400 * 7
+const cacheBadgeSec = 3600
 const contributionDays = 30
 
 var allowedUsers = map[string]bool{}
@@ -65,40 +66,45 @@ func generateBadge(c *gin.Context) {
 		return
 	}
 
+	data := gin.H{"CSS": template.CSS(css), "username": username}
+	if os.Getenv("GITHUB_TOKEN") != "" {
+		profile, err := getProfile(username)
+		if err != nil {
+			log.Printf("GitHub badge profile: %v", err)
+		} else {
+			data["Profile"] = profile
+		}
+	}
+
+	activity := loadActivity(c.Request.Context(), username)
+	data["Activity"] = activity
+	cacheSeconds := cacheBadgeSec
+	if data["Profile"] == nil || activity.CalendarUnavailable || activity.StarsUnavailable {
+		cacheSeconds = 60
+	}
+	c.Header("Cache-Control", fmt.Sprintf("public, max-age=%d", cacheSeconds))
+	c.HTML(http.StatusOK, "badge.gohtml", data)
+}
+
+func getProfile(username string) (gin.H, error) {
 	user, err := GetUser(username)
 	if err != nil {
-		c.String(http.StatusInternalServerError, err.Error())
-		return
+		return nil, err
 	}
-
 	contributions, err := GetLatestContributions(user, contributionDays)
 	if err != nil {
-		c.String(http.StatusInternalServerError, err.Error())
-		return
+		return nil, err
 	}
-
-	// latest project
-	byRepo := contributions.User.ContributionsCollection.CommitContributionsByRepository
-	sort.Slice(byRepo, func(i, j int) bool {
-		return byRepo[j].Repository.UpdatedAt.Before(byRepo[i].Repository.UpdatedAt.Time)
-	})
 
 	forkCount, err := GetForkCount(username)
 	if err != nil {
-		c.String(http.StatusInternalServerError, err.Error())
-		return
+		return nil, err
 	}
 
 	repoStats, err := GetRepoStats(username)
 	if err != nil {
-		c.String(http.StatusInternalServerError, err.Error())
-		return
+		return nil, err
 	}
-
-	// fmt.Println("most recent: ", github.Stringify(byRepo[0].Repository.UpdatedAt.String()))
-	// fmt.Println(github.Stringify(byRepo))
-	// fmt.Println(github.Stringify(contributions))
-	// fmt.Println(github.Stringify(contributions.User.Repositories.Nodes[0]))
 
 	langs := []string{}
 	for _, r := range repoStats.Languages {
@@ -107,12 +113,7 @@ func generateBadge(c *gin.Context) {
 		}
 	}
 
-	c.Header("cache-control", fmt.Sprintf("public, max-age=%d", cacheBadgeSec))
-
-	c.HTML(http.StatusOK, "badge.gohtml", gin.H{
-		"CSS":                template.CSS(css),
-		"username":           username,
-		"title":              "Main website",
+	return gin.H{
 		"User":               user,
 		"Followers":          contributions.User.Followers.TotalCount,
 		"TotalContributions": contributions.User.ContributionsCollection.ContributionCalendar.TotalContributions,
@@ -122,6 +123,5 @@ func generateBadge(c *gin.Context) {
 		"Forks":              forkCount,
 		"Stargazers":         repoStats.StargazerCount,
 		"AllLanguages":       strings.Join(langs, ", "),
-		"TopLanguages":       strings.Join(langs[0:3], ", "),
-	})
+	}, nil
 }

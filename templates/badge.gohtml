@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
     <meta charset="utf-8">
-    <title>{{ .User.Login }}'s GitHub Badge</title>
+    <title>{{ .username }}'s GitHub Badge</title>
     <style>{{ .CSS }}</style>
 </head>
 
 <body>
-    <div class="clear">
+  <main class="badge-stack">
+    {{with .Profile}}
+    <section class="clear" aria-label="GitHub profile">
         <div class="clear" id="user-login">
             <div id="user-avatar">
                 <a href="{{ .User.HTMLURL }}" target="_parent"><img alt="{{ .User.Login }}" class="avatar"
@@ -55,7 +57,77 @@
                 </div>
             </div>
         </div>
-    </div>
+    </section>
+    {{else}}
+    <section class="badge-panel" aria-label="GitHub profile">
+      <h1><a href="https://github.com/{{.username}}" target="_parent">{{.username}} on GitHub</a></h1>
+      <p class="badge-note">Profile stats temporarily unavailable.</p>
+    </section>
+    {{end}}
+    <section class="badge-panel" aria-labelledby="badge-calendar-title">
+      <h2 id="badge-calendar-title">Work contributions</h2>
+      {{if .Activity.Weeks}}
+      <a class="badge-heatmap" href="https://github.com/{{.username}}" target="_parent"
+         aria-label="View the last {{len .Activity.Weeks}} weeks of contributions on GitHub">
+        {{range .Activity.Weeks}}
+        <div class="badge-week" aria-hidden="true">
+          {{range .}}
+          <span class="badge-day" data-level="{{.ContributionLevel}}" style="--day-column: {{.Weekday}}"
+                title="{{.Date}}: {{.ContributionCount}} contributions"></span>
+          {{end}}
+        </div>
+        {{end}}
+      </a>
+      {{else if .Activity.CalendarUnavailable}}
+      <p class="badge-note">Temporarily unavailable.</p>
+      {{else}}
+      <p class="badge-note">No activity to show.</p>
+      {{end}}
+    </section>
+    <section class="badge-panel badge-stars" aria-labelledby="badge-stars-title">
+      <h2 id="badge-stars-title"><a href="https://github.com/{{.username}}?tab=stars" target="_parent">Recently starred</a></h2>
+      {{if .Activity.Stars}}
+      <ul>
+        {{range .Activity.Stars}}
+        <li>
+          <div class="badge-star-heading">
+            <a href="{{.URL}}" target="_parent" title="{{.FullName}}" aria-label="{{.FullName}}">
+              <span class="badge-star-owner"><bdi dir="ltr">{{.Owner}}/</bdi></span><span class="badge-star-name">{{.Name}}</span>
+            </a>
+            <span class="badge-star-count" role="img" aria-label="{{.StarCount}} stars">★ {{.StarCount}}</span>
+          </div>
+          {{if .Description}}<p class="badge-star-description">{{.Description}}</p>{{end}}
+        </li>
+        {{end}}
+      </ul>
+      {{else if .Activity.StarsUnavailable}}
+      <p class="badge-note">Temporarily unavailable.</p>
+      {{else}}
+      <p class="badge-note">No public stars yet.</p>
+      {{end}}
+    </section>
+  </main>
+  <script>
+    if (window.parent !== window) {
+      const badge = document.querySelector('.badge-stack');
+      let embedOrigin;
+      function reportHeight() {
+        if (embedOrigin) {
+          window.parent.postMessage({
+            type: 'github-badge:resize',
+            height: Math.ceil(badge.getBoundingClientRect().height),
+          }, embedOrigin);
+        }
+      }
+      window.addEventListener('message', (event) => {
+        if (event.source === window.parent && event.data?.type === 'github-badge:measure') {
+          embedOrigin = event.origin;
+          reportHeight();
+        }
+      });
+      new ResizeObserver(reportHeight).observe(badge);
+    }
+  </script>
 </body>
 
 </html>

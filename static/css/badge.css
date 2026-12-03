@@ -156,3 +156,128 @@ abbr {
   padding-left: 5px;
   margin-top: -1px;
 }
+
+.badge-stack {
+  --badge-ink: #24292f;
+  --badge-muted: #57606a;
+  --badge-link: #285e8c;
+  --badge-divider: #e8eaed;
+  color: var(--badge-ink);
+}
+
+.badge-stack a:focus-visible {
+  outline: 2px solid var(--badge-link);
+  outline-offset: 1px;
+}
+
+.badge-panel {
+  border-top: 1px solid var(--badge-divider);
+  background: #fff;
+  padding: 8px 10px;
+}
+
+.badge-panel h1,
+.badge-panel h2 {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.badge-panel a {
+  color: var(--badge-link);
+  text-decoration: none;
+}
+
+.badge-panel a:hover {
+  text-decoration: underline;
+}
+
+.badge-note {
+  margin-top: 4px;
+  color: var(--badge-muted);
+}
+
+.badge-heatmap {
+  display: grid;
+  gap: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+}
+
+.badge-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 8px;
+  gap: 3px;
+}
+
+.badge-day {
+  grid-column: calc(var(--day-column) + 1);
+  border-radius: 2px;
+  background: #edf1f5;
+}
+
+.badge-day[data-level="FIRST_QUARTILE"] { background: #bbd7ef; }
+.badge-day[data-level="SECOND_QUARTILE"] { background: #80b5df; }
+.badge-day[data-level="THIRD_QUARTILE"] { background: #428bca; }
+.badge-day[data-level="FOURTH_QUARTILE"] { background: #285e8c; }
+
+.badge-stars ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.badge-star-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px;
+  line-height: 14px;
+}
+
+.badge-star-heading a {
+  display: flex;
+  min-width: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.badge-star-owner,
+.badge-star-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-star-owner {
+  min-width: 0;
+  direction: rtl;
+}
+
+.badge-star-name {
+  flex: 0 0 auto;
+  max-width: 100%;
+  font-weight: 700;
+}
+
+.badge-star-count,
+.badge-star-description {
+  color: var(--badge-muted);
+  font-size: 11px;
+}
+
+.badge-star-count {
+  flex: none;
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-star-description {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
