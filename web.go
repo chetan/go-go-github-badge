@@ -14,8 +14,11 @@ import (
 var allowedUsers = map[string]bool{}
 
 func SetAllowedUsers(allowed []string) {
+	allowedUsers = make(map[string]bool, len(allowed))
 	for _, u := range allowed {
-		allowedUsers[strings.TrimSpace(u)] = true
+		if username := strings.TrimSpace(u); username != "" {
+			allowedUsers[username] = true
+		}
 	}
 }
 
@@ -56,7 +59,7 @@ func isUserAllowed(username string) bool {
 func serveBadge(write func(*gin.Context, badgeData)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		username := c.Param("username")
-		if !isUserAllowed(username) {
+		if len(allowedUsers) == 0 || !isUserAllowed(username) {
 			c.String(http.StatusForbidden, "username not allowed")
 			return
 		}

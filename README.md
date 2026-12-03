@@ -13,8 +13,8 @@ changes and the removal of the activity sparkline graph.
 
 Run the badge service with `GITHUB_TOKEN` set to load profile stats and the
 contribution calendar. Set `ALLOWED_USERS` to a comma-separated list to limit
-which profiles the service renders. Recent stars come from the public GitHub
-API.
+which profiles the HTTP server renders; without an allowlist it denies all
+badge requests. Recent stars come from the public GitHub API.
 
 ```html
 <iframe src="https://badge.example.com/badge/USERNAME"

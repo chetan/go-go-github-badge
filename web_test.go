@@ -1,6 +1,12 @@
 package go_go_github_badge
 
-import "testing"
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+)
 
 func Test_isUserAllowed(t *testing.T) {
 	original := allowedUsers
@@ -48,5 +54,34 @@ func Test_isUserAllowedEmpty(t *testing.T) {
 				t.Errorf("isUserAllowed() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestBadgeHTTPRejectsUnlistedUsers(t *testing.T) {
+	original := allowedUsers
+	t.Cleanup(func() { allowedUsers = original })
+
+	router := gin.New()
+	serve := serveBadge(func(*gin.Context, badgeData) {
+		t.Fatal("unexpected badge render")
+	})
+	router.GET("/badge/:username", serve)
+	router.GET("/badge/:username/data.json", serve)
+
+	for _, test := range []struct {
+		allowed []string
+		path    string
+	}{
+		{nil, "/badge/chetan"},
+		{[]string{" "}, "/badge/chetan/data.json"},
+		{[]string{"chetan"}, "/badge/octocat"},
+		{[]string{"chetan"}, "/badge/octocat/data.json"},
+	} {
+		SetAllowedUsers(test.allowed)
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, test.path, nil))
+		if recorder.Code != http.StatusForbidden {
+			t.Errorf("%s: got status %d, want 403", test.path, recorder.Code)
+		}
 	}
 }
