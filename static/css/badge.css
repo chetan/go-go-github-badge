@@ -199,7 +199,7 @@ abbr {
 
 .badge-heatmap {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   margin-top: 6px;
   border-radius: 2px;
 }
@@ -207,14 +207,18 @@ abbr {
 .badge-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: 8px;
-  gap: 3px;
+  gap: 4px;
 }
 
 .badge-day {
-  grid-column: calc(var(--day-column) + 1);
+  aspect-ratio: 1;
   border-radius: 2px;
   background: #edf1f5;
+}
+
+.badge-day-pending {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--badge-divider);
 }
 
 .badge-day[data-level="FIRST_QUARTILE"] { background: #bbd7ef; }

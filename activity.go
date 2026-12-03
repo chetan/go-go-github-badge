@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	calendarWeeks      = 8
+	calendarWeeks      = 4
 	starDescriptionMax = 80
 )
 
@@ -23,6 +23,8 @@ type calendarDay struct {
 	ContributionCount int
 	ContributionLevel string
 }
+
+type calendarWeek [7]*calendarDay
 
 type starLink struct {
 	Owner       string
@@ -34,7 +36,7 @@ type starLink struct {
 }
 
 type badgeActivity struct {
-	Weeks               [][]calendarDay
+	Weeks               []calendarWeek
 	Stars               []starLink
 	CalendarUnavailable bool
 	StarsUnavailable    bool
@@ -66,7 +68,7 @@ func loadActivity(ctx context.Context, username string) badgeActivity {
 	}
 }
 
-func recentContributions(ctx context.Context, username string) ([][]calendarDay, error) {
+func recentContributions(ctx context.Context, username string) ([]calendarWeek, error) {
 	if os.Getenv("GITHUB_TOKEN") == "" {
 		return nil, errors.New("GITHUB_TOKEN is missing")
 	}
@@ -91,9 +93,14 @@ func recentContributions(ctx context.Context, username string) ([][]calendarDay,
 	if err := gclient.Query(ctx, &query, variables); err != nil {
 		return nil, err
 	}
-	var weeks [][]calendarDay
+	var weeks []calendarWeek
 	for _, week := range query.User.ContributionsCollection.ContributionCalendar.Weeks {
-		weeks = append(weeks, week.ContributionDays)
+		var row calendarWeek
+		for i := range week.ContributionDays {
+			day := &week.ContributionDays[i]
+			row[day.Weekday] = day
+		}
+		weeks = append(weeks, row)
 	}
 	return weeks, nil
 }

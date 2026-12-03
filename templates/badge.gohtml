@@ -68,12 +68,16 @@
       <h2 id="badge-calendar-title">Work contributions</h2>
       {{if .Activity.Weeks}}
       <a class="badge-heatmap" href="https://github.com/{{.username}}" target="_parent"
-         aria-label="View the last {{len .Activity.Weeks}} weeks of contributions on GitHub">
+         aria-label="View contributions on GitHub. {{len .Activity.Weeks}} weeks, oldest at the top, Sunday to Saturday.">
         {{range .Activity.Weeks}}
         <div class="badge-week" aria-hidden="true">
           {{range .}}
-          <span class="badge-day" data-level="{{.ContributionLevel}}" style="--day-column: {{.Weekday}}"
+          {{if .}}
+          <span class="badge-day" data-level="{{.ContributionLevel}}"
                 title="{{.Date}}: {{.ContributionCount}} contributions"></span>
+          {{else}}
+          <span class="badge-day badge-day-pending"></span>
+          {{end}}
           {{end}}
         </div>
         {{end}}
