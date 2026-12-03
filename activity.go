@@ -51,6 +51,22 @@ type badgeActivity struct {
 	StarsUnavailable    bool           `json:"stars_unavailable"`
 }
 
+func (activity badgeActivity) RecentCalendarDays() []*calendarDay {
+	const mobileDays = 60
+	days := make([]*calendarDay, 0, len(activity.Weeks)*7)
+	for _, week := range activity.Weeks {
+		for _, day := range week {
+			if day != nil {
+				days = append(days, day)
+			}
+		}
+	}
+	if len(days) > mobileDays {
+		days = days[len(days)-mobileDays:]
+	}
+	return days
+}
+
 func loadActivity(ctx context.Context, username string) badgeActivity {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()

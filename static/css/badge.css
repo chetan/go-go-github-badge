@@ -206,6 +206,10 @@ abbr {
   border-radius: 2px;
 }
 
+.badge-heatmap-mobile {
+  display: none;
+}
+
 .badge-week {
   display: grid;
   grid-template-rows: repeat(7, 11px);
@@ -286,4 +290,48 @@ abbr {
   line-height: 13px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* The sidebar embeds a narrow badge on desktop and a wider one on phones. */
+@media (min-width: 270px) and (max-width: 400px) {
+  body {
+    width: auto;
+  }
+
+  .badge-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max(160px, 50%);
+  }
+
+  .badge-profile {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #user-content {
+    flex: 1;
+  }
+
+  .badge-calendar {
+    display: grid;
+    align-content: center;
+    border-top: 0;
+    border-inline-start: 1px solid var(--badge-divider);
+    padding-inline: 8px;
+  }
+
+  .badge-heatmap-desktop {
+    display: none;
+  }
+
+  .badge-heatmap-mobile {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(12, 11px);
+    column-gap: clamp(1px, calc((100% - 132px) / 11), 4px);
+  }
+
+  .badge-stars {
+    grid-column: 1 / -1;
+  }
 }

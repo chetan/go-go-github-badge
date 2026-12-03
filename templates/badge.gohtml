@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ .Username }}'s GitHub Badge</title>
     <style>{{ .CSS }}</style>
 </head>
@@ -10,7 +11,7 @@
 <body>
   <main class="badge-stack">
     {{with .Profile}}
-    <section class="clear" aria-label="GitHub profile">
+    <section class="clear badge-profile" aria-label="GitHub profile">
         <div class="clear" id="user-login">
             <div id="user-avatar">
                 <a href="{{ $.ProfileURL }}" target="_parent"><img alt="{{ .Login }}" class="avatar"
@@ -65,24 +66,27 @@
       <p class="badge-note">Profile stats temporarily unavailable.</p>
     </section>
     {{end}}
-    <section class="badge-panel" aria-labelledby="badge-calendar-title">
+    <section class="badge-panel badge-calendar" aria-labelledby="badge-calendar-title">
       <h2 id="badge-calendar-title">Work contributions</h2>
       {{if .Activity.Weeks}}
-      <a class="badge-heatmap" href="{{.ProfileURL}}" target="_parent"
+      <a class="badge-heatmap badge-heatmap-desktop" href="{{.ProfileURL}}" target="_parent"
          aria-label="View contributions on GitHub. {{len .Activity.Weeks}} weeks, oldest on the left, Sunday at the top.">
         {{range .Activity.Weeks}}
         <div class="badge-week" aria-hidden="true">
           {{range .}}
-          {{if .}}
-          <span class="badge-day" data-level="{{.ContributionLevel}}"
-                title="{{.Date}}: {{.ContributionCount}} contributions"></span>
-          {{else}}
-          <span class="badge-day badge-day-pending"></span>
-          {{end}}
+           {{template "badge-day" .}}
           {{end}}
         </div>
         {{end}}
       </a>
+      {{with $days := .Activity.RecentCalendarDays}}
+      <a class="badge-heatmap badge-heatmap-mobile" href="{{$.ProfileURL}}" target="_parent"
+         aria-label="View contributions on GitHub. Most recent {{len $days}} days, oldest first, left to right.">
+        {{range $days}}
+        {{template "badge-day" .}}
+        {{end}}
+      </a>
+      {{end}}
       {{else if .Activity.CalendarUnavailable}}
       <p class="badge-note">Temporarily unavailable.</p>
       {{else}}
@@ -136,3 +140,12 @@
 </body>
 
 </html>
+
+{{define "badge-day"}}
+  {{if .}}
+  <span class="badge-day" data-level="{{.ContributionLevel}}"
+        title="{{.Date}}: {{.ContributionCount}} contributions"></span>
+  {{else}}
+  <span class="badge-day badge-day-pending"></span>
+  {{end}}
+{{end}}
