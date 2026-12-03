@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	calendarWeeks      = 4
+	calendarWeeks      = 12
 	starDescriptionMax = 80
 )
 

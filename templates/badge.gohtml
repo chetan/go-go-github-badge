@@ -69,7 +69,7 @@
       <h2 id="badge-calendar-title">Work contributions</h2>
       {{if .Activity.Weeks}}
       <a class="badge-heatmap" href="{{.ProfileURL}}" target="_parent"
-         aria-label="View contributions on GitHub. {{len .Activity.Weeks}} weeks, oldest at the top, Sunday to Saturday.">
+         aria-label="View contributions on GitHub. {{len .Activity.Weeks}} weeks, oldest on the left, Sunday at the top.">
         {{range .Activity.Weeks}}
         <div class="badge-week" aria-hidden="true">
           {{range .}}

@@ -26,8 +26,8 @@ API.
 
 `GET /badge/USERNAME/data.json` returns the same snapshot the widget renders,
 with `username`, `profile_url`, `generated_at`, `profile`, and `activity`.
-`activity.contribution_weeks` contains four rows, oldest first, with seven
-entries per row (Sunday through Saturday). Future days are `null`; available
+`activity.contribution_weeks` contains up to twelve weeks, oldest first, with
+seven entries per week (Sunday through Saturday). Future days are `null`; available
 days include the date, count, and level. `activity.recent_stars` includes the
 three most recently starred public repositories, with full descriptions,
 star counts, and the time each repository was starred.
