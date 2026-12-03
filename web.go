@@ -1,27 +1,16 @@
 package go_go_github_badge
 
 import (
-	_ "embed"
 	"fmt"
-	"html/template"
 	"log"
 	"net/http"
-	"os"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
-const cacheBadgeSec = 3600
-const contributionDays = 30
-
 var allowedUsers = map[string]bool{}
-
-//go:embed templates/badge.gohtml
-var badgeTemplate string
-
-//go:embed static/css/badge.css
-var css string
 
 func SetAllowedUsers(allowed []string) {
 	for _, u := range allowed {
@@ -37,7 +26,6 @@ func Run() {
 	r.Static("/css", "./static/css")
 	r.Static("/image", "./static/image")
 	r.StaticFile("/crossdomain.xml", "./static/crossdomain.xml")
-	r.SetHTMLTemplate(template.Must(template.New("badge.gohtml").Parse(badgeTemplate)))
 
 	r.GET("/ping", func(c *gin.Context) {
 		c.JSON(200, gin.H{
@@ -45,7 +33,8 @@ func Run() {
 		})
 	})
 
-	r.GET("/badge/:username", generateBadge)
+	r.GET("/badge/:username", serveBadge(writeBadgeHTML))
+	r.GET("/badge/:username/data.json", serveBadge(writeBadgeJSON))
 
 	// port 8080
 	r.Run()
@@ -58,70 +47,36 @@ func isUserAllowed(username string) bool {
 	return allowedUsers[username]
 }
 
-func generateBadge(c *gin.Context) {
-	username := c.Param("username")
-
-	if !isUserAllowed(username) {
-		c.String(http.StatusForbidden, "username not allowed")
-		return
-	}
-
-	data := gin.H{"CSS": template.CSS(css), "username": username}
-	if os.Getenv("GITHUB_TOKEN") != "" {
-		profile, err := getProfile(username)
-		if err != nil {
-			log.Printf("GitHub badge profile: %v", err)
-		} else {
-			data["Profile"] = profile
+func serveBadge(write func(*gin.Context, badgeData)) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		username := c.Param("username")
+		if !isUserAllowed(username) {
+			c.String(http.StatusForbidden, "username not allowed")
+			return
 		}
+		snapshot := cachedBadge(username)
+		// A late cache hit should not restart the snapshot's freshness window.
+		seconds := time.Until(snapshot.expiresAt) / time.Second
+		if seconds < 0 {
+			seconds = 0
+		}
+		c.Header("Cache-Control", fmt.Sprintf("public, max-age=%d", seconds))
+		write(c, snapshot.data)
 	}
-
-	activity := loadActivity(c.Request.Context(), username)
-	data["Activity"] = activity
-	cacheSeconds := cacheBadgeSec
-	if data["Profile"] == nil || activity.CalendarUnavailable || activity.StarsUnavailable {
-		cacheSeconds = 60
-	}
-	c.Header("Cache-Control", fmt.Sprintf("public, max-age=%d", cacheSeconds))
-	c.HTML(http.StatusOK, "badge.gohtml", data)
 }
 
-func getProfile(username string) (gin.H, error) {
-	user, err := GetUser(username)
+func writeBadgeHTML(c *gin.Context, data badgeData) {
+	body, err := renderBadge(data)
 	if err != nil {
-		return nil, err
+		log.Printf("GitHub badge template: %v", err)
+		c.Header("Cache-Control", "no-store")
+		c.String(http.StatusInternalServerError, "badge temporarily unavailable")
+		return
 	}
-	contributions, err := GetLatestContributions(user, contributionDays)
-	if err != nil {
-		return nil, err
-	}
+	c.Data(http.StatusOK, "text/html; charset=utf-8", body)
+}
 
-	forkCount, err := GetForkCount(username)
-	if err != nil {
-		return nil, err
-	}
-
-	repoStats, err := GetRepoStats(username)
-	if err != nil {
-		return nil, err
-	}
-
-	langs := []string{}
-	for _, r := range repoStats.Languages {
-		if r.Name != "" {
-			langs = append(langs, r.Name)
-		}
-	}
-
-	return gin.H{
-		"User":               user,
-		"Followers":          contributions.User.Followers.TotalCount,
-		"TotalContributions": contributions.User.ContributionsCollection.ContributionCalendar.TotalContributions,
-		"Days":               contributionDays,
-		"TotalRepos":         contributions.User.Repositories.TotalCount,
-		"Repos":              contributions.User.Repositories.TotalCount - forkCount,
-		"Forks":              forkCount,
-		"Stargazers":         repoStats.StargazerCount,
-		"AllLanguages":       strings.Join(langs, ", "),
-	}, nil
+func writeBadgeJSON(c *gin.Context, data badgeData) {
+	c.Header("Access-Control-Allow-Origin", "*")
+	c.JSON(http.StatusOK, data)
 }

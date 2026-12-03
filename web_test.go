@@ -3,6 +3,9 @@ package go_go_github_badge
 import "testing"
 
 func Test_isUserAllowed(t *testing.T) {
+	original := allowedUsers
+	allowedUsers = make(map[string]bool)
+	t.Cleanup(func() { allowedUsers = original })
 	SetAllowedUsers([]string{"chetan", "foobar"})
 	type args struct {
 		username string

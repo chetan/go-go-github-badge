@@ -22,6 +22,21 @@ API.
         style="border:0"></iframe>
 ```
 
+## JSON API
+
+`GET /badge/USERNAME/data.json` returns the same snapshot the widget renders,
+with `username`, `profile_url`, `generated_at`, `profile`, and `activity`.
+`activity.contribution_weeks` contains four rows, oldest first, with seven
+entries per row (Sunday through Saturday). Future days are `null`; available
+days include the date, count, and level. `activity.recent_stars` includes the
+three most recently starred public repositories, with full descriptions,
+star counts, and the time each repository was starred.
+
+The HTML and JSON endpoints share a per-user cache and the same allowlist.
+Complete snapshots are cached for an hour; partial results retry after a minute.
+Unavailable sections are `null`, distinct from available empty lists. The JSON
+endpoint supports cross-origin browser requests.
+
 ## License
 
 `*.go`: [MIT](./LICENSE), (c) 2021 Chetan Sarva

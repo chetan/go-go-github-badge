@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>{{ .username }}'s GitHub Badge</title>
+    <title>{{ .Username }}'s GitHub Badge</title>
     <style>{{ .CSS }}</style>
 </head>
 
@@ -13,11 +13,11 @@
     <section class="clear" aria-label="GitHub profile">
         <div class="clear" id="user-login">
             <div id="user-avatar">
-                <a href="{{ .User.HTMLURL }}" target="_parent"><img alt="{{ .User.Login }}" class="avatar"
-                        src="{{ .User.AvatarURL }}&amp;s=48"></a>
+                <a href="{{ $.ProfileURL }}" target="_parent"><img alt="{{ .Login }}" class="avatar"
+                        src="{{ .AvatarURL }}&amp;s=48"></a>
             </div>
             <div id="user-overview">
-                <h1><a href="{{ .User.HTMLURL }}" target="_parent" title="{{ .User.Name }}">{{ .User.Login }}</a></h1>
+                <h1><a href="{{ $.ProfileURL }}" target="_parent" title="{{ .Name }}">{{ .Login }}</a></h1>
                 <p>
                 {{if .TotalContributions}}
                     <span>{{ .TotalContributions }} contributions in the last {{ .Days }} days.</span>
@@ -35,7 +35,8 @@
                     </div>
                 </div>
                 <div id="user-info">
-                    <p class="langs" title="{{ .AllLanguages }}">{{ .AllLanguages }}</p>
+                    {{ $languages := join .Languages ", " }}
+                    <p class="langs" title="{{ $languages }}">{{ $languages }}</p>
                     <ul class="clear" id="list-user-info">
                         <li>
                             <p>
@@ -60,14 +61,14 @@
     </section>
     {{else}}
     <section class="badge-panel" aria-label="GitHub profile">
-      <h1><a href="https://github.com/{{.username}}" target="_parent">{{.username}} on GitHub</a></h1>
+      <h1><a href="{{.ProfileURL}}" target="_parent">{{.Username}} on GitHub</a></h1>
       <p class="badge-note">Profile stats temporarily unavailable.</p>
     </section>
     {{end}}
     <section class="badge-panel" aria-labelledby="badge-calendar-title">
       <h2 id="badge-calendar-title">Work contributions</h2>
       {{if .Activity.Weeks}}
-      <a class="badge-heatmap" href="https://github.com/{{.username}}" target="_parent"
+      <a class="badge-heatmap" href="{{.ProfileURL}}" target="_parent"
          aria-label="View contributions on GitHub. {{len .Activity.Weeks}} weeks, oldest at the top, Sunday to Saturday.">
         {{range .Activity.Weeks}}
         <div class="badge-week" aria-hidden="true">
@@ -89,7 +90,7 @@
       {{end}}
     </section>
     <section class="badge-panel badge-stars" aria-labelledby="badge-stars-title">
-      <h2 id="badge-stars-title"><a href="https://github.com/{{.username}}?tab=stars" target="_parent">Recently starred</a></h2>
+      <h2 id="badge-stars-title"><a href="{{.ProfileURL}}?tab=stars" target="_parent">Recently starred</a></h2>
       {{if .Activity.Stars}}
       <ul>
         {{range .Activity.Stars}}
@@ -100,7 +101,7 @@
             </a>
             <span class="badge-star-count" role="img" aria-label="{{.StarCount}} stars">★ {{.StarCount}}</span>
           </div>
-          {{if .Description}}<p class="badge-star-description">{{.Description}}</p>{{end}}
+          {{with .ShortDescription}}<p class="badge-star-description">{{.}}</p>{{end}}
         </li>
         {{end}}
       </ul>

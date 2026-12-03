@@ -18,28 +18,37 @@ const (
 )
 
 type calendarDay struct {
-	Date              string
-	Weekday           int
-	ContributionCount int
-	ContributionLevel string
+	Date              string `json:"date"`
+	Weekday           int    `json:"weekday"`
+	ContributionCount int    `json:"count"`
+	ContributionLevel string `json:"level"`
 }
 
 type calendarWeek [7]*calendarDay
 
 type starLink struct {
-	Owner       string
-	Name        string
-	FullName    string
-	URL         string
-	Description string
-	StarCount   int
+	Owner       string     `json:"owner"`
+	Name        string     `json:"name"`
+	FullName    string     `json:"full_name"`
+	URL         string     `json:"url"`
+	Description string     `json:"description"`
+	StarCount   int        `json:"star_count"`
+	StarredAt   *time.Time `json:"starred_at"`
+}
+
+func (star starLink) ShortDescription() string {
+	description := []rune(strings.TrimSpace(star.Description))
+	if len(description) > starDescriptionMax {
+		return strings.TrimSpace(string(description[:starDescriptionMax-1])) + "…"
+	}
+	return string(description)
 }
 
 type badgeActivity struct {
-	Weeks               []calendarWeek
-	Stars               []starLink
-	CalendarUnavailable bool
-	StarsUnavailable    bool
+	Weeks               []calendarWeek `json:"contribution_weeks"`
+	Stars               []starLink     `json:"recent_stars"`
+	CalendarUnavailable bool           `json:"calendar_unavailable"`
+	StarsUnavailable    bool           `json:"stars_unavailable"`
 }
 
 func loadActivity(ctx context.Context, username string) badgeActivity {
@@ -93,11 +102,14 @@ func recentContributions(ctx context.Context, username string) ([]calendarWeek, 
 	if err := gclient.Query(ctx, &query, variables); err != nil {
 		return nil, err
 	}
-	var weeks []calendarWeek
+	weeks := make([]calendarWeek, 0, len(query.User.ContributionsCollection.ContributionCalendar.Weeks))
 	for _, week := range query.User.ContributionsCollection.ContributionCalendar.Weeks {
 		var row calendarWeek
 		for i := range week.ContributionDays {
 			day := &week.ContributionDays[i]
+			if day.Weekday < 0 || day.Weekday >= len(row) {
+				return nil, errors.New("GitHub returned an invalid calendar weekday")
+			}
 			row[day.Weekday] = day
 		}
 		weeks = append(weeks, row)
@@ -116,18 +128,18 @@ func recentStars(ctx context.Context, username string) ([]starLink, error) {
 	links := make([]starLink, 0, len(stars))
 	for _, star := range stars {
 		repo := star.Repository
-		description := []rune(strings.TrimSpace(repo.GetDescription()))
-		summary := string(description)
-		if len(description) > starDescriptionMax {
-			summary = strings.TrimSpace(string(description[:starDescriptionMax-1])) + "…"
+		var starredAt *time.Time
+		if star.StarredAt != nil {
+			starredAt = &star.StarredAt.Time
 		}
 		links = append(links, starLink{
 			Owner:       repo.GetOwner().GetLogin(),
 			Name:        repo.GetName(),
 			FullName:    repo.GetFullName(),
 			URL:         repo.GetHTMLURL(),
-			Description: summary,
+			Description: repo.GetDescription(),
 			StarCount:   repo.GetStargazersCount(),
+			StarredAt:   starredAt,
 		})
 	}
 	return links, nil

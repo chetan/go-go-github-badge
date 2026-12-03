@@ -2,6 +2,7 @@ package go_go_github_badge
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"sort"
 	"time"
@@ -13,7 +14,9 @@ import (
 	"golang.org/x/oauth2"
 )
 
-var client = github.NewClient(nil)
+const githubRequestTimeout = 12 * time.Second
+
+var client = github.NewClient(&http.Client{Timeout: githubRequestTimeout})
 var gclient *githubv4.Client
 
 func CreateClient() {
@@ -21,6 +24,7 @@ func CreateClient() {
 		&oauth2.Token{AccessToken: os.Getenv("GITHUB_TOKEN")},
 	)
 	httpClient := oauth2.NewClient(context.Background(), src)
+	httpClient.Timeout = githubRequestTimeout
 	gclient = githubv4.NewClient(httpClient)
 	// gclient = githubv4.NewEnterpriseClient("https://graphql.github.com/graphql/proxy", httpClient)
 }
@@ -84,9 +88,9 @@ func GetLatestContributions(user *github.User, days int) (*LatestContributions, 
 	from := to.Add(-time.Hour * 24 * time.Duration(days))
 	args := gin.H{
 		"login": githubv4.String(*user.Login),
-		"from":  githubv4.DateTime{from},
-		"to":    githubv4.DateTime{to},
-		"since": githubv4.GitTimestamp{from},
+		"from":  githubv4.DateTime{Time: from},
+		"to":    githubv4.DateTime{Time: to},
+		"since": githubv4.GitTimestamp{Time: from},
 	}
 
 	query := LatestContributions{}
