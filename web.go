@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -20,6 +21,11 @@ func SetAllowedUsers(allowed []string) {
 
 func Run() {
 	CreateClient()
+	if os.Getenv("BADGE_PREWARM") == "1" {
+		for username := range allowedUsers {
+			cachedBadge(username)
+		}
+	}
 
 	r := gin.Default()
 
